@@ -1,20 +1,21 @@
-import matplotlib.pyplot as plt
+"""Обучение RandomForest на CSV и оценка метрик качества модели."""
+
 import numpy as np
 import pandas as pd
-import seaborn as sns
-from joblib import dump, load
 from scipy.optimize import minimize
-from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 
 
-def optimize_correlation(df, target_column="price"):
-    """Находит линейную комбинацию признаков, которая максимально коррелирует с заданным целевым признаком."""
-    features = df.drop(columns=target_column).columns
-    X = df[features].values
-    P = df[target_column].values
+def optimize_correlation(dataframe, target_column="price"):
+    """
+    Находит линейную комбинацию признаков,
+    которая максимально коррелирует с заданным целевым признаком.
+    """
+    features = dataframe.drop(columns=target_column).columns
+    X = dataframe[features].values
+    P = dataframe[target_column].values
     n = len(features)
 
     cov_matrix = np.cov(X, rowvar=False)
@@ -32,8 +33,11 @@ def optimize_correlation(df, target_column="price"):
     linear_combination = X @ weights
     correlation = np.corrcoef(linear_combination, P)[0, 1]
     return correlation, weights
-df = pd.read_csv("all_v2.csv")
 
+
+df = pd.read_csv("second_verse0.csv")
+
+'''
 df["date"] = pd.to_datetime(df["date"])
 
 df["year"] = df["date"].dt.year
@@ -54,7 +58,7 @@ df = df[
 ]
 df = df[df["kitchen_area"] < df["area"]]
 
-
+'''
 print("Датасет обработан")
 
 df_train, df_test = train_test_split(df, test_size=0.2, random_state=42)
@@ -83,15 +87,15 @@ X_test = df_test.drop(
 y_test = target_test
 
 n_estimators = 10
-model = RandomForestRegressor(
+rf_model = RandomForestRegressor(
     n_estimators=n_estimators,
     random_state=42,
     n_jobs=14,
 )
-model.fit(X_train, y_train)
+rf_model.fit(X_train, y_train)
 print(X_train.columns)
 print("Научил лес")
-predictions = model.predict(X_test)
+predictions = rf_model.predict(X_test)
 print("Предсказание с учётом инфляции:")
 rmse = root_mean_squared_error(target_test, predictions)
 mae = mean_absolute_error(target_test, predictions)
@@ -99,7 +103,8 @@ r2 = r2_score(target_test, predictions)
 rmse_relative = rmse / target_test.mean()
 mae_relative = mae / target_test.mean()
 mape = np.mean(np.abs((predictions - target_test) / target_test))
-smape = np.mean(np.abs(predictions - target_test)) / np.mean(predictions + target_test)
+smape = np.mean(np.abs(predictions - target_test)) / \
+    np.mean(predictions + target_test)
 results = {
     "rmse": rmse,
     "rmse_relative": rmse_relative,
@@ -110,6 +115,6 @@ results = {
     "r2": r2,
 }
 
-print(n_estimators,"деревьев,",)
-for el in results:
-    print(el, ':', results[el])
+print(n_estimators, "деревьев,",)
+for metric_name, value in results.items():
+    print(metric_name, ":", value)
