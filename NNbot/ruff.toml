@@ -1,0 +1,15 @@
+line-length = 100          # согласовано с настройкой Pylint
+
+[lint]
+# E, W — pycodestyle (оформление, PEP8)
+# F    — Pyflakes (неиспользуемые/дублирующиеся импорты, переменные,
+#         неопределённые имена)
+# I    — isort (порядок импортов)
+# N    — pep8-naming (именование)
+# UP   — pyupgrade (устаревшие конструкции языка)
+# B    — flake8-bugbear (вероятные баги)
+# C90  — mccabe (цикломатическая сложность)
+select = ["E", "W", "F", "I", "N", "UP", "B", "C90"]
+ignore = ["N806"]
+[lint.mccabe]
+max-complexity = 10
