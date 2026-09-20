@@ -6,4 +6,4 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @Configuration
 @EnableJpaRepositories(basePackages = "com.example.cianapiprocessor.repository")
 public class JpaConfig {
-} 
+}

@@ -44,7 +44,7 @@ public class CianApiService {
     // Запуск каждые 24 часа - 86400000 миллисекунд
     // @Scheduled(fixedRate = 3600000) - каждый час
     //@Scheduled(fixedRate = 86400000)
-    @Scheduled(fixedRate = 10000) // каждые 4 минуты)
+    @Scheduled(fixedRate = 5000) // 1000 - 1сек
     public void scheduledApartmentUpdate() {
         logger.info("Starting scheduled apartment update at {}", LocalDateTime.now());
         processApartmentData();
@@ -55,11 +55,12 @@ public class CianApiService {
     public void processApartmentData() {
         try {
             String currentDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            String url = String.format("%s?login=%s&token=%s&category_id=1&deal_id=1&region_id=2&date1=%s&limit=10",
+            String url = String.format("%s?login=%s&token=%s&category_id=1&deal_id=1&date1=%s&limit=700",
                 apiUrl, login, token, currentDate);
             
             logger.info("Making request to CIAN API with URL: {}", url);
-            
+
+
             Map<String, Object> response = restTemplate.getForObject(url, Map.class);
             logger.info("Received response from CIAN API: {}", response);
             
@@ -80,7 +81,8 @@ public class CianApiService {
             }
             
             logger.info("Found {} apartments to process", data.size());
-            
+
+
             // Создаем список CompletableFuture для асинхронной обработки
             List<CompletableFuture<Void>> futures = data.stream()
                 .map(apartmentData -> CompletableFuture.runAsync(() -> {
@@ -119,17 +121,29 @@ public class CianApiService {
             
             // Ждем завершения всех задач
             CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-            
-            // После сохранения всех квартир, выводим общее количество записей в базе
-            long totalApartments = apartmentRepository.count();
-            logger.info("Total apartments in database: {}", totalApartments);
-            
+
+            afterBatchWrittenPause();
+
         } catch (Exception e) {
             logger.error("Error in processApartmentData", e);
             throw e;
         }
     }
-    
+
+    private void afterBatchWrittenPause() {
+        long totalApartments = apartmentRepository.count();
+        logger.info("Total apartments in database: {}", totalApartments);
+        sleepMillis(5000);
+    }
+
+    private static void sleepMillis(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private Apartment mapToApartment(Map<String, Object> data) {
         Apartment apartment = new Apartment();
         
